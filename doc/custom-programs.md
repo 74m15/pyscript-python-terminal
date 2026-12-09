@@ -458,7 +458,8 @@ Programs in `programs/` can `import` code from **library folders** (packages) or
 3. `__file__` is the real path (`/home/pyodide/programs/screensaver.py`), so a program can open data files next to itself.
 4. Pyodide packages imported by the program **or by its libraries** (numpy, …) are loaded first. This also covers libraries kept in a **ZIP** (their modules are read from inside the archive) and programs that use `await` outside a function.
 5. Packages listed in `requires` (the libraries' first, then the program's) are installed with micropip, with progress shown in the terminal.
-6. When the program ends, `sys.path` and `PYTHONPATH` are restored and the library modules are removed from `sys.modules`. Edit a library, reload the page or just launch the program again, and the new version is used.
+6. The terminal is cleared, so the program starts on a clean screen (the download and installation messages disappear). This applies to programs started from the Programs menu, with `run("id")`, with *Run a .py file as a program…* and on autoplay; scripts opened with **Open**, drag & drop or `run("path/file.py")` keep the screen as it is.
+7. When the program ends, `sys.path` and `PYTHONPATH` are restored and the library modules are removed from `sys.modules`. Edit a library, reload the page or just launch the program again, and the new version is used.
 
 Files are fetched fresh each time a program starts (`cache: no-cache`), so updated libraries on the published site are picked up.
 

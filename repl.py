@@ -307,6 +307,15 @@ class _ProgramPath:
         return False
 
 
+def _clear_for_program():
+    """Clear the terminal right before a program starts, once its files, libraries and
+    packages are ready, so it begins on a clean screen (the installation messages go too)."""
+    try:
+        pyterm.clear()
+    except Exception:
+        pass
+
+
 async def _load_zip_imports(paths):
     """Load the Pyodide packages imported by library ZIPs on a program's path.
 
@@ -372,6 +381,7 @@ async def _run_staged():
     await _load_zip_imports(paths)
     code = _compile(name, source)
     if isolated:
+        _clear_for_program()  # a program (not a script run in the REPL namespace)
         ns = _fresh_ns(name)
     else:
         ns = namespace
@@ -496,6 +506,7 @@ def _run_program(query, args):
         raise _not_found(query, e) from None
     code = _program_code(m)
     run_sync(_load_zip_imports(m["paths"]))
+    _clear_for_program()
     stop = m.get("onexit") == "stop"
     _program_event(m, "start")
     try:
@@ -517,6 +528,7 @@ async def _arun_program(query, args):
         raise _not_found(query, e) from None
     code = _program_code(m)
     await _load_zip_imports(m["paths"])
+    _clear_for_program()
     stop = m.get("onexit") == "stop"
     _program_event(m, "start")
     try:
