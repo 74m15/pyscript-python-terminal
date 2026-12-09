@@ -871,7 +871,21 @@ async function switchCatalog(url, via = 'api') {
     }
   }
   if (via !== 'python') logLine(`Programs: ${catalogLabel()} — ${programs.length} program${programs.length === 1 ? '' : 's'}\n`, 'info');
+  // the new list's "autoplay" program starts as it would at start-up (not when Python itself
+  // switched the list: the running code decides what to start)
+  if (via !== 'python') autoplayAfterSwitch();
   return catalogInfo();
+}
+
+function autoplayAfterSwitch() {
+  if (!booted || stopped) return; // before the first start, pythonReady() starts it
+  const auto = programs.find((p) => p.autoplay === true);
+  if (!auto) return;
+  const listUrl = catalog.url;
+  whenIdle(() => {
+    if (catalog.url !== listUrl) { drainQueue(); return; } // the list changed again meanwhile
+    startAutoplay(auto.id, { quiet: false });
+  });
 }
 
 function renderProgramsMenu() {
@@ -1453,7 +1467,9 @@ function trustedOrigins() {
   try { return JSON.parse(localStorage.getItem(TRUSTED_KEY) || '[]').filter((s) => typeof s === 'string'); } catch { return []; }
 }
 function untrustedOrigins() {
-  if (catalog.via !== 'query') return []; // lists set by the site itself (HTML / JS) or by the user are trusted
+  // lists set by the site itself (HTML / JS) or chosen by the user are trusted; lists given in the
+  // address (?programs=) or sent by an embedding page may come from anyone
+  if (catalog.via !== 'query' && catalog.via !== 'parent') return [];
   const found = new Set();
   for (const u of [catalog.url, catalog.base]) { try { found.add(new URL(u).origin); } catch {} }
   const ok = new Set([location.origin, ...trustedOrigins(), ...trustedNow]);
@@ -1676,11 +1692,11 @@ function pythonReady(info) {
   resolveReady(info);
 }
 
-async function startAutoplay(query) {
+async function startAutoplay(query, { quiet = true } = {}) {
   const p = findProgram(query);
   const origins = p ? untrustedOrigins() : [];
   const allowed = !origins.length || await askTrust(p, origins);
-  const ok = allowed && await launchProgram(query, { autoplay: true, quiet: true });
+  const ok = allowed && await launchProgram(query, { autoplay: true, quiet });
   if (ok) return;
   if (bannerPending) { const i = bannerPending; bannerPending = null; banner(i); }
   if (!allowed) logLine(`${p.title || p.id} was not started. Start it from the Programs menu or with run("${p.id}").\n`, 'info');

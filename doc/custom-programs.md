@@ -131,6 +131,7 @@ Add `"autoplay": true` to one program in `programs/index.json` and PyTerm starts
 ```
 
 - Only the **first** program with `"autoplay": true` starts. A `?program=<id>` in the address takes precedence.
+- It also starts when a list is loaded **while PyTerm is already open** — from *Load programs from URL…*, `PyTerm.loadPrograms(url)` or a parent page's `pyterm:load-programs` message. If code is running at that moment, the program starts as soon as Python is back at the `>>>` prompt. `pyterm.programs.load(url)` from Python does not start it: the calling code decides with `run("id")`.
 - The start-up program begins on a clean screen; the PyTerm welcome banner is shown later, if and when the program returns to the `>>>` prompt.
 - With `"onexit": "stop"`, pressing **Restart** after the program ended starts it again — PyTerm behaves like a dedicated app.
 - Leave `autoplay` out (or `false`) for normal programs.
